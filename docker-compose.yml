@@ -1,0 +1,109 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: cooperativa-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root123
+      MYSQL_DATABASE: cooperativa_cuentas
+      MYSQL_USER: cooperativa_user
+      MYSQL_PASSWORD: cooperativa123
+      MYSQL_ROOT_HOST: '%'
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./microservicio-cuentas/mysql-init:/docker-entrypoint-initdb.d
+    networks:
+      - cooperativa-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p$$MYSQL_ROOT_PASSWORD"]
+      timeout: 20s
+      retries: 10
+      start_period: 40s
+    command:
+      - --default-authentication-plugin=mysql_native_password
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --max_connections=1000
+      - --innodb_buffer_pool_size=256M
+
+  postgres:
+    image: postgres:16
+    container_name: cooperativa-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: cooperativa_socios
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - cooperativa-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  cuentas:
+    build:
+      context: ./microservicio-cuentas
+    container_name: microservicio-cuentas
+    restart: unless-stopped
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USER: root
+      DB_PASSWORD: root123
+      DB_NAME: cooperativa_cuentas
+      SOCIOS_BASE_URL: http://socios:8080/api/socios
+      SOCIOS_TIMEOUT_MS: 200
+    depends_on:
+      mysql:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    networks:
+      - cooperativa-network
+
+  socios:
+    build:
+      context: ./socios
+    container_name: microservicio-socios
+    restart: unless-stopped
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/cooperativa_socios
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    networks:
+      - cooperativa-network
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: cooperativa-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
+    depends_on:
+      - cuentas
+      - socios
+    networks:
+      - cooperativa-network
+
+volumes:
+  mysql_data:
+  postgres_data:
+
+networks:
+  cooperativa-network:
+    driver: bridge

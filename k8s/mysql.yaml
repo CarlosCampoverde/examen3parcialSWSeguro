@@ -1,0 +1,86 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mysql
+  namespace: cooperativa
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mysql
+  template:
+    metadata:
+      labels:
+        app: mysql
+    spec:
+      containers:
+        - name: mysql
+          image: mysql:8.0
+          ports:
+            - containerPort: 3306
+          env:
+            - name: MYSQL_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: cooperativa-secrets
+                  key: DB_PASSWORD
+            - name: MYSQL_DATABASE
+              value: cooperativa_cuentas
+            - name: MYSQL_USER
+              value: cooperativa_user
+            - name: MYSQL_PASSWORD
+              value: cooperativa123
+          volumeMounts:
+            - name: mysql-data
+              mountPath: /var/lib/mysql
+            - name: mysql-init
+              mountPath: /docker-entrypoint-initdb.d
+          readinessProbe:
+            tcpSocket:
+              port: 3306
+            initialDelaySeconds: 20
+            periodSeconds: 10
+      volumes:
+        - name: mysql-data
+          persistentVolumeClaim:
+            claimName: mysql-pvc
+        - name: mysql-init
+          configMap:
+            name: mysql-init-scripts
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mysql
+  namespace: cooperativa
+spec:
+  selector:
+    app: mysql
+  ports:
+    - port: 3306
+      targetPort: 3306
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mysql-pvc
+  namespace: cooperativa
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mysql-init-scripts
+  namespace: cooperativa
+data:
+  01-init.sql: |
+    CREATE DATABASE IF NOT EXISTS cooperativa_cuentas;
+  02-test-data.sql: |
+    INSERT INTO cuentas (id, socio_id, numero_cuenta, saldo, estado, tipo_cuenta, fecha_creacion, fecha_actualizacion, activo)
+    VALUES
+      (UUID(), '00000000-0000-0000-0000-000000000001', '001-000000001', 500.00, 'ACTIVA', 'AHORRO', NOW(), NOW(), true);

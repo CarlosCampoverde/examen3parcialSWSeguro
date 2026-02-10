@@ -1,0 +1,48 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: socios
+  namespace: cooperativa
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: socios
+  template:
+    metadata:
+      labels:
+        app: socios
+    spec:
+      containers:
+        - name: socios
+          image: charly1999/microservicio-socios:latest
+          ports:
+            - containerPort: 8080
+          env:
+            - name: SPRING_DATASOURCE_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: cooperativa-config
+                  key: SPRING_DATASOURCE_URL
+            - name: SPRING_DATASOURCE_USERNAME
+              valueFrom:
+                configMapKeyRef:
+                  name: cooperativa-config
+                  key: SPRING_DATASOURCE_USERNAME
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: cooperativa-secrets
+                  key: SPRING_DATASOURCE_PASSWORD
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: socios
+  namespace: cooperativa
+spec:
+  selector:
+    app: socios
+  ports:
+    - port: 8080
+      targetPort: 8080

@@ -1,0 +1,68 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cuentas
+  namespace: cooperativa
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: cuentas
+  template:
+    metadata:
+      labels:
+        app: cuentas
+    spec:
+      containers:
+        - name: cuentas
+          image: charly1999/microservicio-cuentas:latest
+          ports:
+            - containerPort: 3000
+          env:
+            - name: DB_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: cooperativa-config
+                  key: DB_HOST
+            - name: DB_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: cooperativa-config
+                  key: DB_PORT
+            - name: DB_USER
+              valueFrom:
+                configMapKeyRef:
+                  name: cooperativa-config
+                  key: DB_USER
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: cooperativa-secrets
+                  key: DB_PASSWORD
+            - name: DB_NAME
+              valueFrom:
+                configMapKeyRef:
+                  name: cooperativa-config
+                  key: DB_NAME
+            - name: SOCIOS_BASE_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: cooperativa-config
+                  key: SOCIOS_BASE_URL
+            - name: SOCIOS_TIMEOUT_MS
+              valueFrom:
+                configMapKeyRef:
+                  name: cooperativa-config
+                  key: SOCIOS_TIMEOUT_MS
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cuentas
+  namespace: cooperativa
+spec:
+  selector:
+    app: cuentas
+  ports:
+    - port: 3000
+      targetPort: 3000
