@@ -78,8 +78,18 @@ metadata:
   name: mysql-init-scripts
   namespace: cooperativa
 data:
-  01-init.sql: |
-    CREATE DATABASE IF NOT EXISTS cooperativa_cuentas;
+  01-schema.sql: |
+    CREATE TABLE IF NOT EXISTS cuentas (
+      id VARCHAR(36) PRIMARY KEY,
+      socio_id VARCHAR(36) NOT NULL,
+      numero_cuenta VARCHAR(20) UNIQUE NOT NULL,
+      saldo DECIMAL(15,2) DEFAULT 0.0,
+      estado VARCHAR(20),
+      tipo_cuenta VARCHAR(20),
+      fecha_creacion TIMESTAMP,
+      fecha_actualizacion TIMESTAMP,
+      activo BOOLEAN
+    );
   02-test-data.sql: |
     INSERT INTO cuentas (id, socio_id, numero_cuenta, saldo, estado, tipo_cuenta, fecha_creacion, fecha_actualizacion, activo)
     VALUES

@@ -15,7 +15,8 @@ spec:
     spec:
       containers:
         - name: socios
-          image: microservicio-socios:latest
+          image: charly25/microservicio-socios:latest
+          imagePullPolicy: Always
           ports:
             - containerPort: 8080
           env:

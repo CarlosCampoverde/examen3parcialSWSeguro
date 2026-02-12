@@ -15,7 +15,8 @@ spec:
     spec:
       containers:
         - name: cuentas
-          image: microservicio-cuentas:latest
+          image: charly25/microservicio-cuentas:latest
+          imagePullPolicy: Always
           ports:
             - containerPort: 3000
           env:
