@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
         - name: cuentas
-          image: charly1999/microservicio-cuentas:latest
+          image: microservicio-cuentas:latest
           ports:
             - containerPort: 3000
           env:
